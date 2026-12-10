@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Interactive Big Farm Homestead farm planner and production calculator.">
+  <title>Big Farm Homestead Planner</title>
+  <style>
+    /* Standalone page layout */
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #17251e;
+    }
+
+    #bfplanner {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* Planner interface */
+    #bfplanner {
+      font: 12px Arial,sans-serif;
+      background: #17251e;
+      color: #e9efe5;
+      text-align: left;
+      overflow-x: auto;
+      border-radius: 6px;
+      line-height: 1.2;
+    }
+    #bfplanner * {
+      box-sizing: border-box;
+    }
+    #bfplanner button {
+      font: inherit;
+      line-height: 1.2;
+      color: inherit;
+      background: #354a3b;
+      border: 1px solid #50664b;
+      border-radius: 4px;
+      padding: 5px;
+      cursor: pointer;
+      letter-spacing: normal;
+      text-transform: none;
+      min-width: 0;
+      min-height: 0;
+      height: auto;
+    }
+    #bfplanner button:hover {
+      filter: brightness(1.15);
+    }
+    #bfplanner button.on {
+      background: #688b50;
+      border-color: #bad39d;
+    }
+    #bfplanner button:disabled {
+      opacity: .35;
+    }
+    #bfplanner .layout {
+      display: grid;
+      grid-template-columns: 834px 240px;
+      gap: 6px;
+      width: 1080px;
+    }
+    #bfplanner .top {
+      display: grid;
+      grid-template-columns: 2.6fr repeat(3,1fr);
+      gap: 5px;
+    }
+    #bfplanner .metric {
+      height: 86px;
+      background: #304e3b;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      border-radius: 4px;
+    }
+    #bfplanner .metric strong {
+      font-size: 20px;
+    }
+    #bfplanner .title {
+      font-size: 14px;
+      font-weight: bold;
+    }
+    #bfplanner .reset {
+      background: #714c41;
+      border-color: #9a6d5c;
+    }
+    #bfplanner .panel {
+      background: #24372b;
+      border: 1px solid #384e38;
+      border-radius: 4px;
+      padding: 7px;
+      margin-top: 5px;
+    }
+    #bfplanner .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 5px;
+    }
+    #bfplanner .catalog {
+      display: grid;
+      grid-template-columns: repeat(4,1fr);
+      gap: 4px;
+    }
+    #bfplanner .catalog button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      font-size: 13px;
+    }
+    #bfplanner .emoji {
+      font-size: 23px;
+    }
+    #bfplanner .status {
+      padding: 5px 2px;
+      color: #bdd1b1;
+      font-size: 10px;
+      min-height: 22px;
+    }
+    #bfplanner .board {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4/3;
+      touch-action: none;
+      user-select: none;
+      background: #203326;
+    }
+    #bfplanner .land {
+      position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      border: 1px solid #7b8063;
+      color: #b7c1a0;
+      font-size: 11px;
+    }
+    #bfplanner .land span {
+      font-size: 27px;
+    }
+    #bfplanner .land.open {
+      border-color: #b5ce93;
+      background-image: linear-gradient(to right,#e3ebd34d 1px,transparent 1px),linear-gradient(to bottom,#e3ebd34d 1px,transparent 1px);
+      background-size: 33.333% 33.333%;
+    }
+    #bfplanner .building {
+      position: absolute;
+      border: 1.5px solid #263e29;
+      padding: 2px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+      cursor: grab;
+      color: #263a28;
+      background: #d3bd91;
+      touch-action: none;
+    }
+    #bfplanner .building.field {
+      background: #587746;
+      color: #e6f0db;
+    }
+    #bfplanner .building.house {
+      background: #b99d79;
+    }
+    #bfplanner .building.decor {
+      background: #a8bb7f;
+    }
+    #bfplanner .level {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #263c2d;
+      color: white;
+      border: 1px solid #526e44;
+      border-radius: 2px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    #bfplanner .level button {
+      width: 29%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      height: 100%;
+    }
+    #bfplanner .center {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    #bfplanner .tileicon {
+      line-height: 1;
+      user-select: none;
+    }
+    #bfplanner .field .tileicon {
+      font-size: 39px;
+    }
+    #bfplanner .tilelabel {
+      font-size: 8px;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #bfplanner .crops {
+      display: flex;
+      gap: 1px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    #bfplanner .crops button {
+      flex: 1;
+      padding: 0;
+      font-size: 11px;
+    }
+    #bfplanner button.quality {
+      height: 13px;
+      padding: 0;
+      font-size: 9px;
+      font-weight: bold;
+      color: #182619;
+      border-radius: 1px;
+      flex-shrink: 0;
+    }
+    #bfplanner button.rotate {
+      position: absolute;
+      right: 0;
+      top: 0;
+      padding: 0;
+      width: 12px;
+      height: 12px;
+      font-size: 10px;
+      background: #263c2d;
+      color: white;
+      border: 0;
+    }
+    #bfplanner .field.rotated {
+      gap: 1px;
+    }
+    #bfplanner .field.rotated .tileicon {
+      font-size: 22px;
+    }
+    #bfplanner .field.rotated .level {
+      height: 14px;
+    }
+    #bfplanner .field.rotated .crops {
+      height: 12px;
+    }
+    #bfplanner .field.rotated .quality {
+      height: 11px;
+    }
+    #bfplanner .ghost {
+      position: absolute;
+      pointer-events: none;
+      border: 2px solid #dcffb5;
+      background: #9fc77766;
+      z-index: 5;
+    }
+    #bfplanner .ghost.bad {
+      border-color: #ff8888;
+      background: #d85e5e80;
+    }
+    #bfplanner .side {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    #bfplanner .farmbuttons {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    #bfplanner .farmbuttons button {
+      height: 32px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    #bfplanner .heading {
+      text-align: center;
+      font-weight: bold;
+      font-size: 14px;
+      margin: 5px 0 9px;
+    }
+    #bfplanner .note {
+      text-align: center;
+      color: #aec1a6;
+      font-size: 11px;
+      margin: 5px 0 12px;
+    }
+    #bfplanner .prod {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #354a3b;
+      border-radius: 4px;
+      min-height: 38px;
+      padding: 6px 9px;
+      margin-bottom: 4px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    #bfplanner .prod strong {
+      margin-left: auto;
+      color: #c0dfa5;
+      font-size: 14px;
+    }
+    #bfplanner .shelves {
+      display: grid;
+      grid-template-columns: repeat(14,1fr);
+      gap: 3px;
+      margin-top: 7px;
+    }
+    #bfplanner .librow {
+      display: flex;
+      gap: 4px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    #bfplanner .librow button {
+      flex: 1;
+    }
+    #bfplanner .libhead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    #bfplanner .popup {
+      position: absolute;
+      z-index: 10;
+      width: 250px;
+      background: #304337;
+      border: 1px solid #9ab481;
+      border-radius: 5px;
+      padding: 9px;
+      box-shadow: 0 6px 25px #0007;
+    }
+    #bfplanner .popup p {
+      margin: 6px 0;
+    }
+    #bfplanner .hidden {
+      display: none;
+    }
+    #bfplanner .save {
+      font-size: 10px;
+      color: #b3c5ab;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div id="bfplanner" tabindex="0"></div>
+
+  <script>
+    (function () {
+        const root = document.getElementById('bfplanner');
+        if (!root || root.dataset.ready)
+            return;
+        root.dataset.ready = '1';
+        const names = ['Sundale', 'Golden Hills', 'Copper Ridge'], colors = ['#c8b58b', '#5b9fe7', '#b779df'], qualities = ['Regular', 'Blue', 'Purple'];
+        const mk = (id, name, icon, w, h, cat, products = [], quality = false) => ({ id, name, icon, w, h, cat, products, quality });
+        const catalogs = [[
+                mk('shome', 'Sundale Homestead', '🏡', 3, 3, 'house'), mk('shouse', 'Sundale House', '🏠', 2, 2, 'house'), mk('sflower', 'Flowerbed', '🌷', 1, 1, 'decor'), mk('shay', 'Hay Bale', '🌾', 1, 1, 'decor'), mk('swagon', 'Old Farm Wagon', '🎃', 1, 2, 'decor'), mk('sswing', 'Porch Swing', '🪑', 1, 2, 'decor'), mk('sfield', 'Sundale Field', '🌱', 2, 3, 'field', ['Corn', 'Soybeans', 'Wheat', 'Sunflowers'], true), mk('cow', 'Cow Shed', '🐄', 2, 3, 'animal', ['Milk', 'Manure'], true), mk('bakery', 'Bakery', '🥖', 2, 2, 'factory', ['Cornbread']), mk('tomato', 'Tomato Grove', '🍅', 2, 3, 'factory', ['Tomatoes'], true), mk('pancake', 'Pancake House', '🥞', 2, 3, 'factory', ['Pancakes']), mk('cannery', 'Cannery', '🥫', 2, 2, 'factory', ['Canned Corn', 'Canned Beans']), mk('feedmill', 'Feed Mill', '⚙️', 2, 2, 'factory', ['Cow Feed', 'Chicken Feed', 'Goat Feed', 'Pig Feed']), mk('silo', 'Silo', '🪴', 1, 2, 'factory', ['Fertilizer']), mk('library', 'Library', '📚', 3, 3, 'factory'), mk('pig', 'Pig Pen', '🐖', 2, 3, 'animal', ['Ham', 'Manure'], true), mk('caterer', 'Caterer', '🥪', 2, 3, 'factory', ['Snacks']), mk('italian', 'Italian Restaurant', '🍝', 2, 3, 'factory', ['Lasagna'])
+            ], [
+                mk('ghome', 'Golden Hills Homestead', '🏡', 3, 3, 'house'), mk('ghouse', 'Golden Hills House', '🏠', 2, 2, 'house'), mk('pump', 'Pitcher Pump', '🚰', 1, 1, 'decor'), mk('gflower', 'Flower Bed', '🌷', 1, 1, 'decor'), mk('tractor', 'Vintage Tractor', '🚜', 1, 2, 'decor'), mk('gazebo', 'Gazebo', '⛩️', 2, 2, 'decor'), mk('gfield', 'Golden Hills Field', '🌱', 2, 3, 'field', ['Barley', 'Red Beans', 'Sugar Cane', 'Carrots'], true), mk('chicken', 'Chicken Coop', '🐔', 2, 3, 'animal', ['Eggs', 'Manure'], true), mk('chili', 'Chili Kitchen', '🌶️', 2, 2, 'factory', ['Chili']), mk('foodcart', 'Food Cart', '🌭', 2, 3, 'factory', ['Chili Dog']), mk('refinery', 'Sugar Refinery', '🍬', 2, 2, 'factory', ['Caramel']), mk('berry', 'Berry Grove', '🍓', 2, 3, 'factory', ['Strawberries'], true), mk('pasta', 'Pasta Machine', '🍝', 2, 2, 'factory', ['Pasta']), mk('watermill', 'Water Mill', '💧', 2, 2, 'factory', ['Wheat Flour', 'Potato Flour']), mk('patisserie', 'Patisserie', '🍰', 2, 3, 'factory', ['Cheesecake']), mk('shake', 'Shake Shop', '🥤', 2, 3, 'factory', ['Milkshakes'])
+            ], [
+                mk('chome', 'Copper Ridge Homestead', '🏡', 3, 3, 'house'), mk('chouse', 'Copper Ridge House', '🏠', 2, 2, 'house'), mk('joshua', 'Joshua Tree', '🌵', 1, 1, 'decor'), mk('cflower', 'Copper Ridge Flower Bed', '🌼', 1, 1, 'decor'), mk('rocks', 'Balanced Rocks', '🪨', 1, 2, 'decor'), mk('corral', 'Horse Corral', '🐴', 2, 2, 'decor'), mk('cfield', 'Copper Ridge Field', '🌱', 2, 3, 'field', ['Lettuce', 'Hot Peppers', 'Potatoes'], true), mk('nut', 'Nut Grove', '🥜', 2, 3, 'factory', ['Peanuts'], true), mk('goat', 'Goat House', '🐐', 2, 3, 'animal', ['Cheese', 'Manure'], true), mk('oil', 'Oil Press', '🫗', 2, 2, 'factory', ['Oil']), mk('potatooven', 'Potato Oven', '🍟', 2, 2, 'factory', ['Potato Chips']), mk('grinding', 'Grinding Stone', '🪨', 2, 2, 'factory', ['Sugar', 'Sunflower Seeds']), mk('diner', 'Diner', '🧀', 2, 3, 'factory', ['Mac & Cheese']), mk('distillery', 'Hot Sauce Distillery', '🌶️', 2, 3, 'factory', ['Hot Sauce']), mk('candy', 'Candy Emporium', '🍬', 2, 3, 'factory', ['Peanut Brittle'])
+            ]];
+        const byId = Object.fromEntries(catalogs.flat().map(t => [t.id, t]));
+        const maxLevels = { sfield: 18, gfield: 16, cfield: 15, cow: 18, pig: 11, chicken: 16, goat: 13, tomato: 16, berry: 13, nut: 14, feedmill: 17, cannery: 17, bakery: 17, silo: 16, pancake: 11, caterer: 10, italian: 9, watermill: 15, chili: 15, foodcart: 14, refinery: 13, pasta: 12, patisserie: 10, shake: 8, grinding: 14, oil: 13, potatooven: 12, diner: 11, distillery: 9, candy: 8 };
+        const icons = { 'Corn': '🌽', 'Soybeans': '🫛', 'Wheat': '🌾', 'Sunflowers': '🌻', 'Barley': '🌾', 'Red Beans': '🫘', 'Sugar Cane': '🎋', 'Carrots': '🥕', 'Lettuce': '🥬', 'Hot Peppers': '🌶️', 'Potatoes': '🥔', 'Milk': '🥛', 'Manure': '💩', 'Eggs': '🥚', 'Ham': '🍖', 'Cheese': '🧀', 'Tomatoes': '🍅', 'Strawberries': '🍓', 'Peanuts': '🥜', 'Fertilizer': '🪴', 'Pancakes': '🥞', 'Pasta': '🍝', 'Lasagna': '🍝', 'Snacks': '🥪', 'Peanut Brittle': '🍬', 'Milkshakes': '🥤', 'Cheesecake': '🍰', 'Oil': '🫗', 'Chili': '🌶️', 'Chili Dog': '🌭', 'Cornbread': '🍞', 'Canned Corn': '🥫', 'Canned Beans': '🥫', 'Potato Chips': '🍟', 'Sunflower Seeds': '🌻', 'Caramel': '🍬', 'Hot Sauce': '🌶️', 'Mac & Cheese': '🧀', 'Cow Feed': '🌾', 'Chicken Feed': '🌾', 'Goat Feed': '🌾', 'Pig Feed': '🌾', 'Sugar': '🧂', 'Wheat Flour': '🌾', 'Potato Flour': '🥔' };
+        const r10 = [10, 12, 14, 17, 21, 25, 30, 36, 43, 52, 62, 74, 89, 107, 128, 154, 185, 222], r15 = [15, 18, 22, 26, 31, 37, 45, 54, 64, 77, 93, 111, 134, 160, 193, 231, 277, 333], r20 = [20, 24, 29, 35, 41, 50, 60, 72, 86, 103, 124, 149, 178, 214, 257, 308], r25 = [25, 30, 36, 43, 52, 62, 75, 90, 107, 129, 155, 186, 223, 267, 321], r30 = [30, 36, 43, 52, 62, 75, 90, 107, 129, 155, 186, 223, 267, 321, 385, 462], r120 = [120, 144, 173, 207, 249, 299, 358, 430, 516, 619, 743, 892, 1070, 1284, 1541, 1849, 2219, 2662], b23 = [23, 28, 33, 40, 48, 57, 69, 82, 99, 119, 142, 171, 205, 246, 295, 354, 425, 510], b45 = [45, 54, 65, 78, 93, 112, 134, 161, 193, 232, 279, 334, 401, 481, 578, 693], b38 = [38, 46, 55, 66, 79, 95, 113, 136, 163, 196, 235, 282, 339, 407, 488], b180 = [180, 216, 259, 311, 373, 448, 537, 645, 774, 929, 1115, 1337, 1605, 1926, 2311, 2773, 3328, 3993], p17 = [17, 20, 24, 29, 35, 42, 51, 61, 73, 88, 105, 126, 152, 182, 218, 262, 314, 377], p26 = [26, 31, 37, 45, 54, 65, 78, 93, 112, 134, 161, 193, 232, 278, 334, 401, 481, 577], p33 = [33, 40, 48, 57, 68, 82, 99, 118, 142, 170, 204, 245, 294, 353, 424, 508], p50 = [50, 60, 72, 86, 104, 124, 149, 179, 215, 258, 310, 372, 446, 535, 642, 770], p42 = [42, 50, 60, 73, 87, 105, 125, 150, 181, 217, 260, 312, 374, 449, 539], p198 = [198, 238, 285, 342, 411, 493, 591, 709, 851, 1022, 1226, 1471, 1765, 2118, 2542, 3051, 3661, 4393];
+        const yields = {};
+        const add = (id, p, ...v) => yields[id + '|' + p] = v;
+        const fixed = (id, p, n) => add(id, p, Array(maxLevels[id]).fill(n));
+        add('sfield', 'Corn', r10, r15, p17);
+        add('sfield', 'Soybeans', r10, r15, p17);
+        add('sfield', 'Wheat', r15, b23, p26);
+        add('sfield', 'Sunflowers', r120, b180, p198);
+        add('gfield', 'Barley', r10, r15, p17);
+        add('gfield', 'Red Beans', r20, r30, p33);
+        add('gfield', 'Sugar Cane', r15, b23, p26);
+        add('gfield', 'Carrots', r30, b45, p50);
+        add('cfield', 'Lettuce', r20, r30, p33);
+        add('cfield', 'Hot Peppers', r25, b38, p42);
+        add('cfield', 'Potatoes', r120, b180, p198);
+        add('cow', 'Milk', r15, [31, 36, 41, 48, 56, 66, 78, 92, 109, 129, 153, 182, 217, 259, 309, 370, 442, 529], [34, 39, 45, 53, 62, 73, 86, 101, 120, 142, 169, 201, 240, 286, 342, 409, 489, 585]);
+        add('cow', 'Manure', [5, 6, 7, 9, 10, 12, 15, 18, 21, 26, 31, 37, 45, 53, 64, 77, 92, 111], [9, 11, 13, 15, 18, 22, 26, 32, 38, 45, 54, 65, 78, 94, 113, 136, 163, 195], [10, 12, 14, 17, 20, 24, 29, 35, 42, 50, 60, 72, 86, 104, 125, 149, 179, 215]);
+        add('pig', 'Ham', [5, 6, 7, 9, 10, 12, 15, 18, 21, 26, 31], [8, 10, 12, 14, 17, 20, 24, 29, 35, 42, 51], [9, 11, 13, 16, 19, 23, 27, 33, 39, 47, 56]);
+        add('pig', 'Manure', [120, 144, 173, 207, 249, 300, 358, 430, 516, 619, 743], [181, 217, 260, 312, 374, 449, 539, 647, 776, 931, 1118], [199, 239, 286, 343, 412, 495, 593, 712, 855, 1026, 1231]);
+        add('chicken', 'Eggs', [39, 45, 52, 61, 71, 84, 99, 117, 139, 165, 197, 235, 280, 334, 400, 478], [54, 63, 74, 87, 102, 121, 144, 171, 204, 243, 290, 346, 414, 495, 592, 709], [59, 69, 81, 95, 113, 134, 159, 189, 225, 269, 321, 383, 458, 548, 656, 786]);
+        add('chicken', 'Manure', [31, 37, 44, 53, 63, 76, 91, 109, 131, 157, 189, 227, 272, 326, 392, 470], [46, 55, 66, 79, 94, 113, 136, 163, 196, 235, 282, 338, 406, 487, 584, 701], [51, 61, 73, 87, 105, 126, 151, 181, 217, 261, 313, 375, 450, 540, 648, 778]);
+        add('goat', 'Cheese', r20, r30, p33);
+        add('goat', 'Manure', [61, 73, 87, 105, 125, 151, 181, 217, 260, 312, 375, 450, 539], [91, 109, 131, 157, 188, 226, 271, 325, 390, 468, 562, 674, 809], [100, 120, 144, 172, 206, 248, 298, 357, 429, 514, 617, 741, 889]);
+        add('tomato', 'Tomatoes', r30, [60, 69, 80, 93, 108, 127, 149, 176, 208, 247, 294, 349, 416, 496, 593, 708], [65, 75, 87, 101, 119, 139, 164, 194, 230, 273, 325, 387, 461, 550, 657, 785]);
+        add('berry', 'Strawberries', r30, [51, 60, 71, 84, 99, 118, 140, 167, 199, 238, 285, 340, 407], [56, 66, 78, 92, 110, 130, 155, 185, 221, 264, 316, 378, 452]);
+        add('nut', 'Peanuts', r120, [204, 240, 283, 335, 397, 472, 561, 669, 798, 953, 1139, 1361, 1629, 1950], [222, 262, 309, 366, 435, 517, 615, 733, 875, 1046, 1250, 1495, 1789, 2142]);
+        fixed('feedmill', 'Cow Feed', 3);
+        ['Chicken Feed', 'Goat Feed', 'Pig Feed'].forEach(p => fixed('feedmill', p, 2));
+        fixed('cannery', 'Canned Corn', 5);
+        fixed('cannery', 'Canned Beans', 15);
+        add('bakery', 'Cornbread', r10);
+        fixed('silo', 'Fertilizer', 30);
+        add('pancake', 'Pancakes', r10);
+        add('caterer', 'Snacks', [5, 6, 7, 9, 10, 12, 15, 18, 21, 26]);
+        add('italian', 'Lasagna', r10);
+        fixed('watermill', 'Wheat Flour', 10);
+        fixed('watermill', 'Potato Flour', 20);
+        add('chili', 'Chili', r15);
+        add('foodcart', 'Chili Dog', r20);
+        add('refinery', 'Caramel', r10);
+        add('pasta', 'Pasta', r10);
+        add('patisserie', 'Cheesecake', r10);
+        add('shake', 'Milkshakes', r30);
+        fixed('grinding', 'Sugar', 20);
+        fixed('grinding', 'Sunflower Seeds', 30);
+        add('oil', 'Oil', r20);
+        add('potatooven', 'Potato Chips', r10);
+        add('diner', 'Mac & Cheese', r10);
+        add('distillery', 'Hot Sauce', r15);
+        add('candy', 'Peanut Brittle', r15);
+        const provisional = { pasta: 8, patisserie: 8, shake: 8, oil: 8, potatooven: 8, diner: 1, distillery: 6, candy: 6 };
+        const a = [1, 2, 3, 4, 5], b = [2, 3, 5, 6, 8], c = [3, 6, 9, 12, 15], d = [2, 4, 6, 8, 10], e = [12, 24, 36, 48, 60], f = [1], g = [3, 6], manure = ['cow', 'pig', 'chicken', 'goat'];
+        const up = (p, ids, v) => ({ p, ids: Array.isArray(ids) ? ids : [ids], v });
+        const shelves = [[up('Corn', 'sfield', a), up('Milk', 'cow', b), up('Soybeans', 'sfield', a)], [up('Canned Corn', 'cannery', [1, 2]), up('Cornbread', 'bakery', a), up('Cow Feed', 'feedmill', f)], [up('Manure', manure, f), up('Wheat', 'sfield', b), up('Tomatoes', 'tomato', c)], [up('Fertilizer', 'silo', g), up('Barley', 'gfield', a), up('Eggs', 'chicken', c), up('Red Beans', 'gfield', d), up('Canned Beans', 'cannery', b)], [up('Wheat Flour', 'watermill', a), up('Chicken Feed', 'feedmill', f), up('Sugar Cane', 'gfield', d), up('Chili', 'chili', b), up('Lettuce', 'cfield', d)], [up('Peanuts', 'nut', e), up('Hot Peppers', 'cfield', [3, 5, 8, 10, 13]), up('Sugar', 'grinding', d), up('Corn', 'sfield', a), up('Chili Dog', 'foodcart', b)], [up('Sunflowers', 'sfield', e), up('Carrots', 'gfield', a), up('Caramel', 'refinery', c), up('Fertilizer', 'silo', g), up('Potatoes', 'cfield', e)], [up('Sunflower Seeds', 'grinding', c), up('Cheese', 'goat', d), up('Strawberries', 'berry', c), up('Oil', 'oil', d), up('Manure', manure, f)], [up('Potato Flour', 'watermill', d), up('Pasta', 'pasta', a), up('Goat Feed', 'feedmill', f), up('Potato Chips', 'potatooven', a), up('Red Beans', 'gfield', d)], [up('Pancakes', 'pancake', a), up('Pig Feed', 'feedmill', f), up('Ham', 'pig', [1, 2]), up('Mac & Cheese', 'diner', a), up('Soybeans', 'sfield', a)], [up('Snacks', 'caterer', a), up('Cheesecake', 'patisserie', a), up('Eggs', 'chicken', c), up('Wheat', 'sfield', b)], [up('Hot Sauce', 'distillery', b), up('Lasagna', 'italian', a), up('Milkshakes', 'shake', c)], [up('Peanut Brittle', 'candy', b), up('Barley', 'gfield', a)], [up('Sugar Cane', 'gfield', d), up('Strawberries', 'berry', c), up('Potato Flour', 'watermill', d)]];
+        const order = [['Corn', 'Soybeans', 'Wheat', 'Sunflowers', 'Milk', 'Manure', 'Cornbread', 'Tomatoes', 'Pancakes', 'Canned Corn', 'Canned Beans', 'Cow Feed', 'Chicken Feed', 'Goat Feed', 'Pig Feed', 'Fertilizer', 'Ham', 'Snacks', 'Lasagna'], ['Barley', 'Red Beans', 'Sugar Cane', 'Carrots', 'Eggs', 'Manure', 'Chili', 'Chili Dog', 'Caramel', 'Strawberries', 'Pasta', 'Wheat Flour', 'Potato Flour', 'Cheesecake', 'Milkshakes'], ['Lettuce', 'Hot Peppers', 'Potatoes', 'Peanuts', 'Cheese', 'Manure', 'Oil', 'Potato Chips', 'Sugar', 'Sunflower Seeds', 'Mac & Cheese', 'Hot Sauce', 'Peanut Brittle']];
+        const initial = () => [[1, 2, 8, 9, 10], [32, 33, 40, 41], [40, 41, 42]].map(land => ({ land, buildings: [] }));
+        let farms = initial(), stages = shelves.map(s => s.map(() => 0)), fi = 0, cat = 'production', selected = null, seq = 1, sh = 0, pr = 0, editing = null, drag = null, press = null, tap = null, timer = null;
+        const key = 'big-farm-planner-v25';
+        try {
+            const saved = JSON.parse(localStorage.getItem(key));
+            if (saved && saved.farms?.length === 3 && saved.stages?.length === 14) {
+                farms = saved.farms;
+                stages = saved.stages;
+                seq = Math.max(0, ...farms.flatMap(f => f.buildings.map(o => o.uid))) + 1;
+            }
+        }
+        catch (e) { }
+        function save() { try {
+            localStorage.setItem(key, JSON.stringify({ farms, stages }));
+            return 'Saved in this browser';
+        }
+        catch (e) {
+            return 'Browser saving unavailable';
+        } }
+        const $ = s => root.querySelector(s), farm = () => farms[fi], def = o => byId[o.type], dims = o => ({ w: o.rot ? def(o).h : def(o).w, h: o.rot ? def(o).w : def(o).h }), fmt = n => n.toLocaleString('en-GB'), esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const recipe = t => t.products.length > 1 && !t.quality, outputs = o => def(o).cat === 'field' || recipe(def(o)) ? [o.product] : def(o).products, bonus = (o, p) => shelves.reduce((n, s, i) => n + s.reduce((m, u, j) => m + (u.p === p && u.ids.includes(o.type) ? u.v[stages[i][j] - 1] || 0 : 0), 0), 0), base = (o, p) => yields[o.type + '|' + p]?.[o.q]?.[o.level - 1] ?? null, est = o => o.level >= (provisional[o.type] || Infinity), total = (o, p) => base(o, p) === null ? 'Pending' : (est(o) ? '≈' : '') + fmt(base(o, p) + bonus(o, p));
+        root.innerHTML = `<div class="layout"><main><div class="top"><div class="metric"><span class="title">🌱 Big Farm Homestead Planner</span><button class="reset" data-action="reset">Reset</button></div><div class="metric">Expansions<strong id="bfexp"></strong></div><div class="metric">Free Tiles<strong id="bffree"></strong></div><div class="metric">Used Tiles<strong id="bfused"></strong></div></div><div class="panel"><div class="tabs"></div><div class="catalog"></div></div><div class="status"></div><div class="board"><div class="lands"></div><div class="buildings"></div><div class="ghost hidden"></div><div class="popup hidden"></div></div><div class="panel"><div class="libhead"><b>📚 Library</b><span class="libprogress"></span><button data-action="resetlib">Reset Library</button></div><div class="shelves"></div><div class="librow products"></div><div class="librow stages"></div></div><div class="save"></div></main><aside class="side"><div class="panel"><div class="heading">Farm Selector</div><div class="farmbuttons"></div></div><div class="panel"><div class="heading">Production Totals</div><div class="note">Production includes selected Library bonuses.</div><div class="totals"></div></div></aside></div>`;
+        const board = $('.board'), status = s => $('.status').textContent = s;
+        const pos = (x, y, w, h, inset = 0) => `left:${(x + inset) / 24 * 100}%;top:${(y + inset) / 18 * 100}%;width:${(w - 2 * inset) / 24 * 100}%;height:${(h - 2 * inset) / 18 * 100}%`;
+        const occupied = (x, y, ignore) => farm().buildings.find(o => { const z = dims(o); return o.uid !== ignore && x >= o.x && x < o.x + z.w && y >= o.y && y < o.y + z.h; });
+        function fits(x, y, w, h, ignore) { if (x < 0 || y < 0 || x + w > 24 || y + h > 18)
+            return false; for (let j = y; j < y + h; j++)
+            for (let i = x; i < x + w; i++)
+                if (!farm().land.includes(Math.floor(j / 3) * 8 + Math.floor(i / 3)) || occupied(i, j, ignore))
+                    return false; return true; }
+        function close() { editing = null; $('.popup').classList.add('hidden'); }
+        function draw() { const palette = [['#789e57', '#384e36'], ['#98a85e', '#4d5538'], ['#b79a63', '#62523d']][fi]; $('.lands').innerHTML = Array.from({ length: 48 }, (_, i) => { const open = farm().land.includes(i), market = fi === 0 && i === 0; return `<div class="land ${open ? 'open' : ''}" style="${pos(i % 8 * 3, Math.floor(i / 8) * 3, 3, 3, .015)};background-color:${market ? '#b9a47b' : palette[open ? 0 : 1]}">${open ? '' : `<span>${market ? '🏪' : fi === 2 ? '🌵' : '🌳'}</span>${market ? 'Marketplace' : 'Locked'}`}</div>`; }).join(''); drawBuildings(); }
+        function drawBuildings() { $('.buildings').innerHTML = farm().buildings.map(o => { const t = def(o), z = dims(o), field = t.cat === 'field'; return `<div class="building ${t.cat} ${o.rot ? 'rotated' : ''}" data-uid="${o.uid}" style="${pos(o.x, o.y, z.w, z.h, .055)}" title="${esc(t.name + ' — ' + outputs(o).map(p => p + ': ' + total(o, p)).join(', '))}">${t.cat === 'decor' ? '' : `<div class="level"><button data-act="down" ${o.level <= 1 ? 'disabled' : ''}>−</button><b>${o.level}</b><button data-act="up" ${o.level >= (maxLevels[o.type] || Infinity) ? 'disabled' : ''}>+</button></div>`}<div class="center"><span class="tileicon" ${field ? '' : `style="font-size:${Math.min(z.w, z.h) * 36 * (t.cat === 'decor' ? .6072 : .4488)}px"`}>${field ? icons[o.product] : t.icon}</span>${field ? '<button class="rotate" data-act="rotate" title="Rotate">↻</button>' : `<span class="tilelabel">${esc(t.name.replace(/Sundale |Golden Hills |Copper Ridge /g, ''))}</span>`}</div>${field ? `<div class="crops">${t.products.map((p, i) => `<button data-act="crop" data-index="${i}" class="${o.product === p ? 'on' : ''}" title="${p}">${icons[p]}</button>`).join('')}</div>` : ''}${t.quality ? `<button class="quality" data-act="quality" style="background:${colors[o.q]}">${qualities[o.q]}</button>` : ''}</div>`; }).join(''); }
+        function totals() { const sums = Object.fromEntries(order[fi].map(p => [p, { n: 0, unknown: false, approx: false }])); for (const o of farm().buildings)
+            for (const p of outputs(o)) {
+                const v = sums[p];
+                if (!v)
+                    continue;
+                const n = base(o, p);
+                if (n === null)
+                    v.unknown = true;
+                else
+                    v.n += n + bonus(o, p);
+                v.approx ||= est(o);
+            } $('.totals').innerHTML = order[fi].map(p => `<div class="prod"><span class="emoji">${icons[p]}</span>${p}<strong>${sums[p].unknown ? 'Pending' : (sums[p].approx ? '≈' : '') + fmt(sums[p].n)}</strong></div>`).join(''); }
+        function library() { $('.libprogress').textContent = stages.flat().reduce((a, b) => a + b, 0) + ' / ' + shelves.flat().reduce((a, b) => a + b.v.length, 0) + ' stages'; $('.shelves').innerHTML = shelves.map((_, i) => `<button data-shelf="${i}" class="${i === sh ? 'on' : ''}">${i + 1}</button>`).join(''); $('.products').innerHTML = shelves[sh].map((u, i) => `<button data-product="${i}" class="${i === pr ? 'on' : ''}">${icons[u.p]} ${u.p} +${u.v[stages[sh][i] - 1] || 0}</button>`).join(''); $('.stages').innerHTML = shelves[sh][pr].v.map((v, i) => `<button data-stage="${i + 1}" class="${stages[sh][pr] > i ? 'on' : ''}">Stage ${i + 1}<br>+${v}</button>`).join(''); }
+        function catalog() { $('.tabs').innerHTML = ['housing', 'production'].map(c => `<button data-cat="${c}" class="${cat === c ? 'on' : ''}">${c === 'housing' ? 'Housing & Decoration' : 'Farming Production'}</button>`).join(''); $('.catalog').innerHTML = catalogs[fi].filter(t => cat === 'housing' ? ['house', 'decor'].includes(t.cat) : !['house', 'decor'].includes(t.cat)).map(t => `<button data-type="${t.id}" class="${selected === t.id ? 'on' : ''}"><span class="emoji">${t.icon}</span>${t.name}</button>`).join(''); }
+        function render() { const used = farm().buildings.reduce((n, o) => { const z = dims(o); return n + z.w * z.h * 9; }, 0); $('#bfexp').textContent = farm().land.length + ' / ' + (fi === 0 ? 47 : 48); $('#bffree').textContent = fmt(farm().land.length * 81 - used); $('#bfused').textContent = fmt(used); $('.farmbuttons').innerHTML = names.map((n, i) => `<button data-farm="${i}" class="${i === fi ? 'on' : ''}">${['🌻', '🌄', '🏜️'][i]} ${n}</button>`).join(''); catalog(); draw(); totals(); library(); $('.save').textContent = 'V25 • ' + save(); }
+        function rotate(o) { o.rot = !o.rot; const z = dims(o); if (!fits(o.x, o.y, z.w, z.h, o.uid)) {
+            o.rot = !o.rot;
+            status('Not enough free space to rotate.');
+        }
+        else {
+            close();
+            render();
+            status('Building rotated.');
+        } }
+        function remove(o) { farm().buildings = farm().buildings.filter(v => v.uid !== o.uid); close(); render(); status('Building removed.'); }
+        function popup(o) { const t = def(o); if (t.cat === 'field')
+            return; editing = o.uid; const p = $('.popup'); p.innerHTML = `<b>${t.icon} ${t.name}</b>${recipe(t) ? `<div class="librow">${t.products.map((v, i) => `<button data-recipe="${i}" class="${v === o.product ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''}${outputs(o).map(v => `<p>${icons[v]} ${v}: ${total(o, v)}</p>`).join('')}<div class="librow"><button data-menu="rotate">Rotate</button><button data-menu="remove">Remove</button><button data-menu="done">Done</button></div>`; p.classList.remove('hidden'); p.style.left = Math.max(0, Math.min(board.clientWidth - p.offsetWidth, (o.x + dims(o).w) * board.clientWidth / 24)) + 'px'; p.style.top = Math.max(0, Math.min(board.clientHeight - p.offsetHeight, o.y * board.clientHeight / 18)) + 'px'; }
+        function clickLand(x, y) { if (x < 0 || y < 0 || x >= 24 || y >= 18)
+            return; const o = occupied(x, y); if (o) {
+            selected = null;
+            catalog();
+            popup(o);
+            return;
+        } close(); const i = Math.floor(y / 3) * 8 + Math.floor(x / 3); if (fi === 0 && i === 0)
+            return; if (!farm().land.includes(i)) {
+            farm().land.push(i);
+            render();
+            status('Expansion unlocked.');
+            return;
+        } if (selected) {
+            const t = byId[selected];
+            if (!fits(x, y, t.w, t.h)) {
+                status('Not enough free unlocked space.');
+                return;
+            }
+            farm().buildings.push({ uid: seq++, type: t.id, x, y, rot: false, level: 1, q: 0, product: t.products[0] });
+            render();
+            status(t.name + ' placed.');
+            return;
+        } const xx = i % 8 * 3, yy = Math.floor(i / 8) * 3; for (let j = yy; j < yy + 3; j++)
+            for (let k = xx; k < xx + 3; k++)
+                if (occupied(k, j)) {
+                    status('Remove or move buildings before locking land.');
+                    return;
+                } farm().land = farm().land.filter(v => v !== i); render(); status('Expansion locked.'); }
+        const point = e => { const r = board.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 24, y: (e.clientY - r.top) / r.height * 18 }; };
+        function ghost(x, y, w, h, ignore) { const g = $('.ghost'); g.style.cssText = pos(x, y, w, h, .055); g.classList.remove('hidden'); g.classList.toggle('bad', !fits(x, y, w, h, ignore)); }
+        const hide = () => $('.ghost').classList.add('hidden');
+        board.addEventListener('pointerdown', e => { if (e.target.closest('button,.popup') || e.button !== 0)
+            return; const p = point(e); press = { p, cx: e.clientX, cy: e.clientY, o: occupied(Math.floor(p.x), Math.floor(p.y)), id: e.pointerId }; board.setPointerCapture(e.pointerId); });
+        board.addEventListener('pointermove', e => { const p = point(e); if (!press) {
+            if (selected) {
+                const t = byId[selected];
+                ghost(Math.floor(p.x), Math.floor(p.y), t.w, t.h);
+            }
+            return;
+        } if (press.o && Math.hypot(e.clientX - press.cx, e.clientY - press.cy) > 5 && !drag) {
+            drag = press.o;
+            selected = null;
+            close();
+            catalog();
+            clearTimeout(timer);
+            tap = null;
+        } if (drag) {
+            const z = dims(drag);
+            ghost(Math.round(p.x - press.p.x + drag.x), Math.round(p.y - press.p.y + drag.y), z.w, z.h, drag.uid);
+        } });
+        board.addEventListener('pointerup', e => { if (!press)
+            return; const p = point(e), x = Math.floor(p.x), y = Math.floor(p.y), o = occupied(x, y); if (drag) {
+            const z = dims(drag), xx = Math.round(p.x - press.p.x + drag.x), yy = Math.round(p.y - press.p.y + drag.y);
+            if (fits(xx, yy, z.w, z.h, drag.uid)) {
+                drag.x = xx;
+                drag.y = yy;
+                render();
+                status('Building moved.');
+            }
+            else
+                status('Invalid placement.');
+            drag = null;
+        }
+        else if (o && !selected) {
+            if (tap === o.uid) {
+                clearTimeout(timer);
+                tap = null;
+                remove(o);
+            }
+            else {
+                tap = o.uid;
+                timer = setTimeout(() => { tap = null; clickLand(x, y); }, 320);
+            }
+        }
+        else
+            clickLand(x, y); press = null; hide(); });
+        board.addEventListener('pointercancel', () => { press = null; drag = null; hide(); });
+        board.addEventListener('pointerleave', () => { if (!press)
+            hide(); });
+        board.addEventListener('contextmenu', e => e.preventDefault());
+        root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b)
+            return; const d = b.dataset; if (d.act) {
+            const o = farm().buildings.find(v => v.uid === +b.closest('[data-uid]').dataset.uid);
+            if (!o)
+                return;
+            if (d.act === 'rotate') {
+                rotate(o);
+                return;
+            }
+            if (d.act === 'up')
+                o.level = Math.min(maxLevels[o.type] || Infinity, o.level + 1);
+            if (d.act === 'down')
+                o.level = Math.max(1, o.level - 1);
+            if (d.act === 'quality')
+                o.q = (o.q + 1) % 3;
+            if (d.act === 'crop')
+                o.product = def(o).products[+d.index];
+            render();
+            return;
+        } if (d.cat) {
+            cat = d.cat;
+            selected = null;
+            close();
+            catalog();
+        } if (d.type) {
+            selected = selected === d.type ? null : d.type;
+            close();
+            catalog();
+            status(selected ? 'Placing ' + byId[selected].name : 'Selection cleared.');
+        } if (d.farm !== undefined) {
+            fi = +d.farm;
+            selected = null;
+            close();
+            render();
+        } if (d.shelf !== undefined) {
+            sh = +d.shelf;
+            pr = 0;
+            library();
+        } if (d.product !== undefined) {
+            pr = +d.product;
+            library();
+        } if (d.stage !== undefined) {
+            const k = +d.stage;
+            stages[sh][pr] = stages[sh][pr] === k ? k - 1 : k;
+            render();
+        } if (d.menu || d.recipe !== undefined) {
+            const o = farm().buildings.find(v => v.uid === editing);
+            if (!o)
+                return;
+            if (d.menu === 'done')
+                close();
+            if (d.menu === 'rotate')
+                rotate(o);
+            if (d.menu === 'remove')
+                remove(o);
+            if (d.recipe !== undefined) {
+                o.product = def(o).products[+d.recipe];
+                render();
+                popup(o);
+            }
+        } if (d.action === 'reset' && confirm('Remove all buildings from ' + names[fi] + '? Land and Library upgrades will remain.')) {
+            farm().buildings = [];
+            selected = null;
+            close();
+            render();
+        } if (d.action === 'resetlib' && confirm('Reset all Library upgrades?')) {
+            stages = shelves.map(s => s.map(() => 0));
+            render();
+        } });
+        root.addEventListener('keydown', e => { if (e.key === 'Escape') {
+            selected = null;
+            close();
+            catalog();
+            hide();
+        } });
+        render();
+        status('Select a building to place. Drag to move. Double-click to remove.');
+    })();
+  </script>
+</body>
+</html>
